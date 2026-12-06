@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/tupinumboor/go-http-log"
 	"github.com/tupinumboor/go-logger"
 )
 
@@ -29,10 +30,12 @@ func run() error {
 	if paymentType != "WIRE" && paymentType != "CASH" {
 		return errors.New("NPD_PAYMENT_TYPE must be WIRE or CASH")
 	}
+	const npdHost = "lknpd.nalog.ru"
+	const npdAPIPath = "/api/v1"
 	gateway := &gateway{
-		base: "https://lknpd.nalog.ru/api/v1",
+		base: "https://" + npdHost + npdAPIPath,
 		inn:  inn, device: device, password: password, paymentType: paymentType,
-		client: &http.Client{
+		client: httplog.Client(&http.Client{
 			Timeout: 20 * time.Second,
 			Transport: &http.Transport{
 				Proxy:               http.ProxyFromEnvironment,
@@ -42,6 +45,14 @@ func run() error {
 			},
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
+			httplog.WithPaths(npdHost,
+				npdAPIPath+"/auth/lkfl",
+				npdAPIPath+"/income",
+				npdAPIPath+"/incomes",
+				npdAPIPath+"/cancel",
+			),
+			httplog.WithRoutes(npdHost, "GET "+npdAPIPath+"/receipt/{inn}/{id}/json"),
+		),
 	}
 	server := &http.Server{
 		Handler: gateway.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,

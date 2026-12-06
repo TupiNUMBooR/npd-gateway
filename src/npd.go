@@ -5,8 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"syscall"
 	"time"
 
 	"github.com/tupinumboor/go-logger"
@@ -28,13 +31,11 @@ type upstreamResult struct {
 func (g *gateway) request(ctx context.Context, method, path, logPath, token string, payload any) (result upstreamResult) {
 	start := time.Now()
 	defer func() {
-		outcome := httpOutcome(result.status, result.err)
-		elapsed := time.Since(start).Round(time.Millisecond)
-		if result.err != nil || result.status < 200 || result.status >= 300 {
+		if !result.ok() {
+			outcome := httpOutcome(result.status, result.err)
+			elapsed := time.Since(start).Round(time.Millisecond)
 			logger.Error("GATEWAY -> NPD | %s %s -> %s (%s)", method, logPath, outcome, elapsed)
-			return
 		}
-		logger.Debug("GATEWAY -> NPD | %s %s -> %s (%s)", method, logPath, outcome, elapsed)
 	}()
 	var body io.Reader
 	if payload != nil {
@@ -70,6 +71,33 @@ func (g *gateway) request(ctx context.Context, method, path, logPath, token stri
 
 func (r upstreamResult) ok() bool {
 	return r.err == nil && r.status >= 200 && r.status < 300
+}
+
+func httpOutcome(status int, err error) string {
+	if status != 0 {
+		if err != nil {
+			return fmt.Sprintf("HTTP %d (%s)", status, httpOutcome(0, err))
+		}
+		return fmt.Sprintf("HTTP %d", status)
+	}
+	var dns *net.DNSError
+	var failure net.Error
+	switch {
+	case errors.Is(err, context.Canceled):
+		return "request canceled"
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &failure) && failure.Timeout():
+		return "timeout"
+	case errors.As(err, &dns):
+		return "DNS lookup failed"
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return "connection refused"
+	case errors.Is(err, syscall.ECONNRESET):
+		return "connection reset"
+	case errors.Is(err, errLimit):
+		return "response too large"
+	default:
+		return "network or protocol error"
+	}
 }
 
 func (g *gateway) authenticate(ctx context.Context) (string, bool) {

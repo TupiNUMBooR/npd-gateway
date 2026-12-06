@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tupinumboor/go-http-log"
 	"github.com/tupinumboor/go-logger"
 )
 
@@ -25,7 +26,7 @@ func (g *gateway) routes() http.Handler {
 	mux.HandleFunc("GET /v1/receipts", g.listReceipts)
 	mux.HandleFunc("GET /v1/receipts/{id}", g.getReceipt)
 	mux.HandleFunc("POST /v1/receipts/{id}/cancel", g.cancelReceipt)
-	return logIncoming(mux)
+	return httplog.Handler(mux)
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
