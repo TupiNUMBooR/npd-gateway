@@ -17,7 +17,9 @@ HTTP-шлюз к «Моему налогу» для выпуска, чтения
 
 ## Запуск
 
-Создайте `.env` рядом с `compose.yml`.
+### Конфигурация
+
+Для обоих способов запуска создайте `.env` рядом с `compose.yml`:
 
 ```dotenv
 NPD_INN=123456789012
@@ -27,9 +29,38 @@ NPD_PAYMENT_TYPE=WIRE
 DEBUG_LOGS=false
 ```
 
-Укажите ИНН из 12 цифр, ID устройства и пароль ЛК. Тип оплаты можно задать как `WIRE` (по умолчанию) или `CASH`.
+Укажите свой 12-значный ИНН и пароль личного кабинета. `NPD_DEVICE_ID` — идентификатор длиной 21 символ, который шлюз передаёт «Моему налогу» при входе. Используйте один и тот же ID при перезапусках.
 
-`docker compose up --build` запускает сервис на `127.0.0.1:17041`. Для вызовов из контейнеров общей сети используйте `http://npd-gateway:8080`. Доступ к HTTP API определяется сетевой конфигурацией.
+По умолчанию тип оплаты — `WIRE`. Для наличных укажите `CASH`. Подробные HTTP-логи включаются через `DEBUG_LOGS=true`.
+
+### В своём Docker Compose
+
+Добавьте в `compose.yml`:
+
+```yaml
+services:
+  npd-gateway:
+    image: ghcr.io/tupinumboor/npd-gateway:latest
+    restart: unless-stopped
+    env_file: .env
+```
+
+Запустите `docker compose up -d npd-gateway`. Сервисы в той же сети Compose могут обращаться к API по адресу `http://npd-gateway:8080`.
+
+### Из репозитория
+
+Запустите из корня репозитория:
+
+```bash
+bash tools/run.sh
+```
+
+API будет доступен на `http://127.0.0.1:17041`. Для проверки связи с «Моим налогом» откройте другой терминал и запросите последние чеки:
+
+```bash
+bash tools/test-get-payments.sh        # 10 последних чеков
+bash tools/test-get-payments.sh 5 10   # 5 чеков со смещением 10
+```
 
 ## API
 
@@ -47,10 +78,8 @@ DEBUG_LOGS=false
 
 ## Логи
 
-`INFO` при запуске и остановке содержит версию. С `DEBUG_LOGS=true` пишутся входящие HTTP-запросы и успешные запросы к ФНС. Сбои запросов к ФНС пишутся как `ERROR` при любом уровне. В строке HTTP-лога есть метод, шаблон маршрута, результат и длительность.
-
 ```text
-INFO  Started npd-gateway (version=dev)
-DEBUG APP -> GATEWAY | GET /health -> HTTP 200 (0s)
-DEBUG GATEWAY -> NPD | GET /receipt/{inn}/{id}/json -> HTTP 200 (42ms)
+[2026-12-06T03:30:14.608Z] [INFO] Started npd-gateway (version=dev)
+[2026-12-06T03:30:15.614Z] [DEBUG] APP -> GATEWAY | GET /health -> HTTP 200 (0s)
+[2026-12-06T03:30:16.450Z] [ERROR] GATEWAY -> NPD | POST /income -> timeout (20s)
 ```
