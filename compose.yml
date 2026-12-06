@@ -1,0 +1,14 @@
+# compose.yml
+services:
+  npd-gateway:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-dev}
+    image: npd-gateway:${VERSION:-dev}
+    restart: unless-stopped
+    stop_grace_period: 50s
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:17041:8080"
