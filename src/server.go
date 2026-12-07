@@ -84,6 +84,7 @@ func (g *gateway) createReceipt(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadGateway, "outcome_unknown")
 		return
 	}
+	logger.Debug("Receipt created: id=%s amount=%s", receipt.ID, input.Amount)
 	writeJSON(w, http.StatusCreated, map[string]string{"id": receipt.ID})
 }
 
@@ -164,6 +165,7 @@ func (g *gateway) cancelReceipt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(result.body) == 0 {
+		logger.Debug("Receipt canceled: id=%s", id)
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -172,6 +174,7 @@ func (g *gateway) cancelReceipt(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadGateway, "outcome_unknown")
 		return
 	}
+	logger.Debug("Receipt canceled: id=%s", id)
 	writeJSON(w, http.StatusOK, json.RawMessage(result.body))
 }
 
