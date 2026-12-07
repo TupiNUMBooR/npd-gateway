@@ -7,8 +7,10 @@ services:
         VERSION: ${VERSION:-dev}
     image: npd-gateway:${VERSION:-dev}
     restart: unless-stopped
-    stop_grace_period: 50s
-    env_file:
-      - .env
+    environment:
+      NPD_DEVICE_ID: ${NPD_DEVICE_ID:-000000000000000000001}
+      NPD_INN: ${NPD_INN}
+      NPD_PASSWORD: ${NPD_PASSWORD}
+      NPD_PAYMENT_TYPE: ${NPD_PAYMENT_TYPE:-WIRE}
     ports:
       - "127.0.0.1:17041:8080"
