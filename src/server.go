@@ -85,7 +85,10 @@ func (g *gateway) createReceipt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	logger.Debug("Receipt created: id=%s amount=%s", receipt.ID, input.Amount)
-	writeJSON(w, http.StatusCreated, map[string]string{"id": receipt.ID})
+	writeJSON(w, http.StatusCreated, map[string]string{
+		"id":  receipt.ID,
+		"url": g.base + "/receipt/" + g.inn + "/" + receipt.ID + "/print",
+	})
 }
 
 func (g *gateway) listReceipts(w http.ResponseWriter, r *http.Request) {

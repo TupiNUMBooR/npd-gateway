@@ -50,13 +50,14 @@ func TestReceiptRoutes(t *testing.T) {
 	defer upstream.Close()
 	g := gateway{base: upstream.URL, client: upstream.Client(), inn: "123456789012", paymentType: "WIRE"}
 	handler := g.routes()
+	issuedResponse := `{"id":"receipt-1","url":"` + upstream.URL + `/receipt/123456789012/receipt-1/print"}`
 	for _, tc := range []struct {
 		method, path, body, response string
 		status, calls                int
 	}{
 		{"GET", "/health", "", `"status":"ok"`, 200, 0},
 		{"POST", "/v1/receipts", `{}`, "invalid_receipt", 400, 0},
-		{"POST", "/v1/receipts", issueBody, `"id":"receipt-1"`, 201, 2},
+		{"POST", "/v1/receipts", issueBody, issuedResponse, 201, 2},
 		{"GET", "/v1/receipts", "", `"content":[]`, 200, 4},
 		{"GET", "/v1/receipts/receipt-1", "", `"totalAmount":19`, 200, 6},
 		{"POST", "/v1/receipts/receipt-1/cancel", `{"reason":"mistake"}`, "incomeInfo", 200, 8},
