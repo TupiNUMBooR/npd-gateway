@@ -15,52 +15,48 @@
 
 HTTP-шлюз к «Моему налогу» для выпуска, чтения и аннулирования чеков НПД.
 
-## Запуск
+## Локальный запуск
 
-### Конфигурация
-
-Для обоих способов запуска создайте `.env` рядом с `compose.yml`:
+Укажите ИНН и пароль личного кабинета в `.env`.
 
 ```dotenv
 NPD_INN=123456789012
-NPD_DEVICE_ID=000000000000000000001
 NPD_PASSWORD=
-NPD_PAYMENT_TYPE=WIRE
-DEBUG_LOGS=false
 ```
 
-Укажите свой 12-значный ИНН и пароль личного кабинета. `NPD_DEVICE_ID` — идентификатор длиной 21 символ, который шлюз передаёт «Моему налогу» при входе. Используйте один и тот же ID при перезапусках.
+```bash
+tools/run.sh
+```
 
-По умолчанию тип оплаты — `WIRE`. Для наличных укажите `CASH`. Подробные HTTP-логи включаются через `DEBUG_LOGS=true`.
+API доступен на `http://127.0.0.1:17041`. Проверить связь с «Моим налогом» можно запросом истории чеков.
 
-### В своём Docker Compose
+```bash
+bash tools/test-get-payments.sh       # 10 последних чеков
+bash tools/test-get-payments.sh 5 10  # 5 чеков со смещением 10
+```
 
-Добавьте в `compose.yml`:
+## В своём Docker Compose
 
 ```yaml
 services:
   npd-gateway:
     image: ghcr.io/tupinumboor/npd-gateway:latest
     restart: unless-stopped
-    env_file: .env
+    environment:
+      NPD_INN: ${NPD_INN:?}
+      NPD_PASSWORD: ${NPD_PASSWORD:?}
+      NPD_DEVICE_ID: "000000000000000000001"
+      NPD_PAYMENT_TYPE: WIRE
+      DEBUG_LOGS: "false"
 ```
 
-Запустите `docker compose up -d npd-gateway`. Сервисы в той же сети Compose могут обращаться к API по адресу `http://npd-gateway:8080`.
-
-### Из репозитория
-
-Запустите из корня репозитория:
+`NPD_DEVICE_ID` — идентификатор из 21 символа. Сохраняйте его при перезапусках. Для наличных используйте `CASH`. `DEBUG_LOGS=true` включает подробные HTTP-логи.
 
 ```bash
-bash tools/run.sh
+docker compose up -d npd-gateway
 ```
 
-API будет доступен на `http://127.0.0.1:17041`. Для проверки связи с «Моим налогом» откройте другой терминал и запросите последние чеки:
-
-```bash
-bash tools/test-get-payments.sh        # 10 последних чеков
-bash tools/test-get-payments.sh 5 10   # 5 чеков со смещением 10
-```
+Из той же сети Compose API доступен по адресу `http://npd-gateway:8080`.
 
 ## API
 
